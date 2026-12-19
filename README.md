@@ -24,7 +24,10 @@ xizmatlarining ma’lumot yig‘ishi bundan mustasno bo‘lishi mumkin.
    `routes.txt`, `stops.txt` (bekat koordinatalari `stop_lat`/`stop_lon` bilan),
    `trips.txt` va `stop_times.txt` bo‘lishi kerak. Jadval va eslatmalar uchun
    xizmat kunlarini ko‘rsatuvchi `calendar.txt` va/yoki `calendar_dates.txt`
-   ham zarur. Loyiha GTFS ma’lumotlarini o‘z ichiga olmaydi.
+   ham zarur. Loyiha haqiqiy Toshkent GTFS’ini o‘z ichiga olmaydi; sinov uchun
+   sun’iy feed quyida bayon qilingan. `GTFS_FILE`
+   nisbiy ko‘rsatilsa, loyiha papkasiga nisbatan topiladi; boshqa joydagi ZIP
+   uchun to‘liq Windows yo‘lini kiriting.
 3. Bot va mini app’ni internetdan ochiladigan, doimiy **HTTPS** domenli serverga
    joylang. Mini app Telegram WebView’da ochilishi uchun `MINI_APP_URL` HTTPS
    manzil bo‘lishi shart. Serverning `8080` portini domeningizdagi HTTPS reverse
@@ -38,10 +41,24 @@ xizmatlarining ma’lumot yig‘ishi bundan mustasno bo‘lishi mumkin.
    ```
 
    `TELEGRAM_BOT_TOKEN` qiymatiga BotFather’dan olingan **yangi** tokenni,
-   `GTFS_FILE`ga GTFS ZIP faylining yo‘lini, `MINI_APP_URL`ga HTTPS domeningizni
-   yozing. So‘ng PyCharm Run yoki terminaldan `BusBot.py`ni ishga tushiring;
-   dastur `.env` faylini avtomatik o‘qiydi. `.env` Git’da e’tiborga olinmaydi,
-   lekin tokenni baribir boshqalarga yubormang.
+   `GTFS_FILE`ga mavjud GTFS ZIP faylining yo‘lini, `MINI_APP_URL`ga o‘zingizga
+   tegishli ommaviy HTTPS domenini yozing. Domen reverse proxy orqali mini app
+   serverining `8080` portiga yo‘naltirilgan va BotFather’da `/setdomain` bilan
+   biriktirilgan bo‘lishi kerak. So‘ng PyCharm Run yoki terminaldan `BusBot.py`ni
+   ishga tushiring; dastur `.env` faylini avtomatik o‘qiydi. `.env` Git’da
+   e’tiborga olinmaydi, lekin tokenni baribir boshqalarga yubormang.
+
+## Sinov uchun sun’iy GTFS
+
+Haqiqiy Toshkent GTFS ma’lumoti o‘rniga interfeysni sinash kerak bo‘lsa,
+PowerShell’da loyiha papkasidan `python .\CreateTestGtfs.py` buyrug‘ini bering.
+Bu `TestTashkentGtfs.zip` arxivini yaratadi. Botni shu ma’lumot bilan ishga
+tushirish uchun `.env` faylida `GTFS_FILE=TestTashkentGtfs.zip` deb belgilang.
+
+Bu feed ichidagi 150 va 67 yo‘nalishlar, barcha `SINOV` bekatlari, koordinatalar
+va 30 daqiqalik jadvallar sun’iy; koordinatalar faqat xarita va yaqin bekat
+funksiyasini tekshirish uchun tanlangan. Ular real bekat yoki avtobus qatnovini
+ifodalamaydi va safar rejalash/eslatmalar uchun ishlatilmasligi kerak.
 
 Serverda bot avtomatik ishga tushishi va qayta ishga tushganda ham ishlashi uchun
 `.env` faylini serverda xavfsiz saqlang yoki hosting provayderining

@@ -18,7 +18,8 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from unittest.mock import Mock, patch
 
-from BusBot import _get_bot_token, _load_dotenv, run_bot
+from BusBot import _get_bot_token, _load_dotenv, _resolve_feed_path, run_bot
+from CreateTestGtfs import create_test_feed
 from BotService import (
     TelegramAPIError,
     _handle_message,
@@ -103,6 +104,32 @@ class BotTokenTests(unittest.TestCase):
 
 
 class BotStartupTests(unittest.TestCase):
+    def test_resolves_relative_feed_path_from_project_directory(self):
+        with tempfile.TemporaryDirectory() as project_directory:
+            with tempfile.TemporaryDirectory() as working_directory:
+                project_path = Path(project_directory)
+                feed_path = project_path / "tashkent_gtfs.zip"
+                feed_path.write_bytes(b"feed")
+                with patch(
+                    "BusBot.__file__", str(project_path / "BusBot.py")
+                ), patch(
+                    "BusBot.Path.cwd", return_value=Path(working_directory)
+                ):
+                    resolved = _resolve_feed_path("tashkent_gtfs.zip")
+
+        self.assertEqual(resolved, feed_path)
+
+    def test_missing_feed_error_explains_how_to_configure_it(self):
+        with tempfile.TemporaryDirectory() as project_directory:
+            with patch(
+                "BusBot.__file__", str(Path(project_directory) / "BusBot.py")
+            ):
+                with self.assertRaises(FileNotFoundError) as raised:
+                    _resolve_feed_path("missing.zip")
+
+        self.assertIn("GTFS_FILE", str(raised.exception))
+        self.assertIn("to‘liq yo‘l", str(raised.exception))
+
     def test_reads_token_from_standard_environment_variable(self):
         with patch.dict(
             os.environ,
@@ -115,6 +142,9 @@ class BotStartupTests(unittest.TestCase):
             clear=True,
         ), ExitStack() as stack:
             feed_factory = stack.enter_context(patch("BusBot.GTFSFeed"))
+            resolve_feed_path = stack.enter_context(
+                patch("BusBot._resolve_feed_path", return_value="feed.zip")
+            )
             stack.enter_context(patch("BusBot.ReminderStore"))
             server_factory = stack.enter_context(patch("BusBot.start_server"))
             stack.enter_context(patch("BusBot.threading.Thread"))
@@ -124,7 +154,10 @@ class BotStartupTests(unittest.TestCase):
             run_bot()
 
         feed_factory.assert_called_once_with("feed.zip")
-        run_polling.assert_called_once_with(feed_factory.return_value, "test-token", None)
+        resolve_feed_path.assert_called_once_with("feed.zip")
+        run_polling.assert_called_once_with(
+            feed_factory.return_value, "test-token", None
+        )
 
 
 class TelegramConnectionTests(unittest.TestCase):
@@ -478,6 +511,35 @@ class GTFSFeedTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             server_thread.join(timeout=2)
+
+
+class TestGtfsFixtureTests(unittest.TestCase):
+    def test_generated_test_feed_supports_routes_stops_and_arrivals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            feed_path = create_test_feed(Path(directory) / "test-feed.zip")
+            feed = GTFSFeed(feed_path)
+            now = datetime(
+                2026,
+                12,
+                20,
+                0,
+                15,
+                tzinfo=timezone(timedelta(hours=5), "Asia/Tashkent"),
+            )
+
+            route, itineraries = feed.route_stops("150", today=now.date())
+            nearest = feed.nearest_stops(41.311151, 69.279737, limit=1)
+            _route, stops, arrivals = feed.arrivals(
+                "150", "SINOV — Mustaqillik maydoni", now=now
+            )
+
+        self.assertEqual(route["route_short_name"], "150")
+        self.assertEqual(len(itineraries), 2)
+        self.assertEqual(nearest[0][1]["stop_id"], "test-central")
+        self.assertEqual(stops[0]["stop_id"], "test-central")
+        self.assertEqual(
+            arrivals[0][0].strftime("%Y-%m-%d %H:%M"), "2026-12-20 01:00"
+        )
 
 
 if __name__ == "__main__":

@@ -58,6 +58,20 @@ def _get_bot_token():
     return token
 
 
+def _resolve_feed_path(feed_path):
+    path = Path(feed_path).expanduser()
+    if not path.is_absolute():
+        path = Path(__file__).resolve().parent / path
+    path = path.resolve()
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"GTFS fayli topilmadi: {path}. GTFS ZIP faylini loyiha papkasiga "
+            "joylang yoki .env faylida GTFS_FILE qiymatiga mavjud faylning "
+            "to‘liq yo‘lini ko‘rsating."
+        )
+    return path
+
+
 def _reminder_loop(feed, store, token):
     while True:
         try:
@@ -69,7 +83,7 @@ def _reminder_loop(feed, store, token):
 
 def run_bot():
     token = _get_bot_token()
-    feed_path = os.getenv("GTFS_FILE", "tashkent_gtfs.zip")
+    feed_path = _resolve_feed_path(os.getenv("GTFS_FILE", "tashkent_gtfs.zip"))
     mini_app_url = os.getenv("MINI_APP_URL", "").strip()
     if mini_app_url:
         parsed_url = urlsplit(mini_app_url)
