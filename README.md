@@ -33,7 +33,7 @@ xizmatlarining ma’lumot yig‘ishi bundan mustasno bo‘lishi mumkin.
    oling va uni tahrirlang:
 
    ```powershell
-   Copy-Item .env.example .env
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
    ```
 

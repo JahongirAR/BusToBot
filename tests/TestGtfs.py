@@ -55,11 +55,14 @@ class BotTokenTests(unittest.TestCase):
                 self.assertEqual(
                     os.environ["TELEGRAM_BOT_TOKEN"], "process-token"
                 )
+            with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": ""}, clear=True):
+                _load_dotenv(env_path)
+                self.assertEqual(os.environ["TELEGRAM_BOT_TOKEN"], "file-token")
 
     def test_uses_environment_token_without_prompting(self):
         with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": " env-token "}, clear=True), patch(
-            "BusBot.getpass.getpass"
-        ) as prompt:
+            "BusBot._load_dotenv"
+        ), patch("BusBot.getpass.getpass") as prompt:
             self.assertEqual(_get_bot_token(), "env-token")
 
         prompt.assert_not_called()
@@ -70,6 +73,8 @@ class BotTokenTests(unittest.TestCase):
         stderr = Mock()
         stderr.isatty.return_value = True
         with patch.dict(os.environ, {}, clear=True), patch(
+            "BusBot._load_dotenv"
+        ), patch(
             "BusBot.sys.stdin", stdin
         ), patch("BusBot.sys.stderr", stderr), patch(
             "BusBot.getpass.getpass", return_value="terminal-token"
@@ -85,6 +90,8 @@ class BotTokenTests(unittest.TestCase):
         stderr = Mock()
         stderr.isatty.return_value = False
         with patch.dict(os.environ, {}, clear=True), patch(
+            "BusBot._load_dotenv"
+        ), patch(
             "BusBot.sys.stdin", stdin
         ), patch("BusBot.sys.stderr", stderr), patch(
             "BusBot.getpass.getpass"

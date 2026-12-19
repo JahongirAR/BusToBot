@@ -38,7 +38,8 @@ def _load_dotenv(path=None):
                 value = value[1:-1]
             elif value.startswith(("'", '"')) or value.endswith(("'", '"')):
                 raise ValueError(f".env faylida {line_number}-qator noto‘g‘ri.")
-            os.environ.setdefault(name, value)
+            if not os.environ.get(name):
+                os.environ[name] = value
 
 
 def _get_bot_token():
