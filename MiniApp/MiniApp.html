@@ -1,0 +1,72 @@
+
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#187b4b">
+  <title>Toshkent avtobuslari</title>
+  <link rel="stylesheet" href="MiniApp.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="MiniApp.js" defer></script>
+</head>
+<body>
+  <header class="Header">
+    <div class="HeaderIcon" aria-hidden="true">🚌</div>
+    <div>
+      <h1>Toshkent avtobuslari</h1>
+      <p>Bekatni toping va kelish jadvalini kuzating</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="MapCard" aria-label="Toshkent avtobuslar xaritasi">
+      <iframe
+        id="BusMap"
+        title="Yandex Maps avtobuslar xaritasi"
+        src="https://yandex.uz/map-widget/v1/?l=map&amp;ll=69.279737%2C41.311151&amp;z=12"
+        loading="eager"
+        referrerpolicy="strict-origin-when-cross-origin">
+      </iframe>
+      <div class="MapCaption">Yandex xaritasi · kelish jadvali pastda</div>
+    </section>
+
+    <section class="Card">
+      <h2>Bekatni tanlang</h2>
+      <p class="Hint">Joylashuvingiz faqat eng yaqin bekatlarni topish uchun ishlatiladi va saqlanmaydi.</p>
+      <button class="Button ButtonPrimary" id="LocateButton" type="button">📍 Yaqin bekatlarni topish</button>
+      <div class="SearchRow">
+        <input id="StopSearch" type="search" autocomplete="off" placeholder="Bekat nomini yozing" aria-label="Bekat nomi">
+        <button class="Button ButtonYellow" id="SearchButton" type="button">Qidirish</button>
+      </div>
+      <p class="Status" id="Status" role="status" aria-live="polite"></p>
+      <div class="StopResults" id="StopResults"></div>
+    </section>
+
+    <section class="Card" id="TripCard">
+      <h2>Avtobus va eslatma</h2>
+      <p class="SelectedStop" id="SelectedStop">Avval bekatni tanlang.</p>
+      <label class="FieldLabel" for="RouteSelect">Yo‘nalish</label>
+      <select id="RouteSelect" disabled>
+        <option value="">Avval bekatni tanlang</option>
+      </select>
+      <div class="ArrivalPanel" id="ArrivalPanel" aria-live="polite">Kelish vaqtlari hali yuklanmadi.</div>
+      <div class="ReminderControls">
+        <label class="FieldLabel" for="LeadMinutes">Necha daqiqa oldin eslatilsin?</label>
+        <div class="SearchRow">
+          <input id="LeadMinutes" type="number" min="1" max="180" value="10" inputmode="numeric">
+          <button class="Button ButtonPrimary" id="SaveReminder" type="button" disabled>Eslatma qo‘shish</button>
+        </div>
+        <p class="Hint">Eslatma Telegram chatiga yuboriladi. Jadval va jonli GPS prognozi farq qilishi mumkin.</p>
+      </div>
+    </section>
+
+    <section class="Card">
+      <h2>Mening eslatmalarim</h2>
+      <div id="ReminderList" class="ReminderList">Yuklanmoqda…</div>
+    </section>
+  </main>
+
+  <footer>🟢 Yashil — tanlangan bekat · 🟡 Sariq — amallar</footer>
+</body>
+</html>

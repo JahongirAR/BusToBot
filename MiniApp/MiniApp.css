@@ -1,0 +1,313 @@
+:root {
+  color-scheme: light;
+  --green: #187b4b;
+  --green-dark: #105a38;
+  --green-soft: #e8f5ed;
+  --yellow: #ffd84a;
+  --ink: #20342a;
+  --muted: #6b7b72;
+  --line: #e4ebe6;
+  --surface: #ffffff;
+  --background: #f3f7f4;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0 0 max(22px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: var(--background);
+}
+
+.Header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 18px 15px;
+  color: #fff;
+  background: var(--green);
+}
+
+.HeaderIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 24px;
+}
+
+.Header h1,
+.Header p,
+h2,
+.Hint {
+  margin: 0;
+}
+
+.Header h1 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.Header p {
+  margin-top: 3px;
+  color: #d7eddf;
+  font-size: 12px;
+}
+
+main {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 14px 12px 0;
+}
+
+.MapCard {
+  position: relative;
+  overflow: hidden;
+  height: clamp(245px, 36vh, 390px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #e8eee9;
+  box-shadow: 0 4px 14px rgba(30, 65, 44, 0.08);
+}
+
+.MapCard iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.MapCaption {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: #34443b;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.Card {
+  margin-top: 13px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 3px 12px rgba(30, 65, 44, 0.04);
+}
+
+.Card h2 {
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+
+.Hint {
+  margin: 4px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.Button {
+  min-height: 43px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.Button:active {
+  transform: scale(0.98);
+}
+
+.Button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ButtonPrimary {
+  color: #fff;
+  background: var(--green);
+}
+
+.ButtonPrimary:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.ButtonYellow {
+  color: #3a3212;
+  background: var(--yellow);
+}
+
+.SearchRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d5e0d8;
+  border-radius: 11px;
+  outline: none;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(24, 123, 75, 0.12);
+}
+
+#LeadMinutes {
+  max-width: 95px;
+}
+
+.Status {
+  min-height: 18px;
+  margin: 9px 0 0;
+  color: var(--green-dark);
+  font-size: 12px;
+}
+
+.StopResults {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.StopOption {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.StopOption.Selected,
+.StopOption:hover {
+  border-color: #9dc9ac;
+  background: var(--green-soft);
+}
+
+.Distance {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.FieldLabel {
+  display: block;
+  margin: 11px 0 6px;
+  color: #41554a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.SelectedStop {
+  padding: 9px 11px;
+  border-radius: 10px;
+  color: var(--green-dark);
+  background: var(--green-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ArrivalPanel {
+  display: flex;
+  min-height: 50px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 11px;
+  color: var(--muted);
+  background: #f6f8f6;
+  font-size: 12px;
+}
+
+.ArrivalTime {
+  padding: 7px 10px;
+  border: 1px solid #d6e8db;
+  border-radius: 9px;
+  color: var(--green-dark);
+  background: var(--green-soft);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.ReminderControls {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.ReminderList {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ReminderItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.RemoveReminder {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  color: #7a342c;
+  background: #fff0ed;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+footer {
+  padding: 18px 12px 8px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  main {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+}
