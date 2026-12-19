@@ -18,7 +18,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from unittest.mock import Mock, patch
 
-from BusBot import _get_bot_token, run_bot
+from BusBot import _get_bot_token, _load_dotenv, run_bot
 from BotService import (
     TelegramAPIError,
     _handle_message,
@@ -32,6 +32,30 @@ from ReminderStore import ReminderStore
 
 
 class BotTokenTests(unittest.TestCase):
+    def test_loads_token_from_dotenv_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_path = Path(directory) / ".env"
+            env_path.write_text(
+                "# comment\nTELEGRAM_BOT_TOKEN='file-token'\nGTFS_FILE=feed.zip\n",
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {}, clear=True):
+                _load_dotenv(env_path)
+                self.assertEqual(os.environ["TELEGRAM_BOT_TOKEN"], "file-token")
+                self.assertEqual(os.environ["GTFS_FILE"], "feed.zip")
+
+    def test_environment_value_overrides_dotenv_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_path = Path(directory) / ".env"
+            env_path.write_text("TELEGRAM_BOT_TOKEN=file-token\n", encoding="utf-8")
+            with patch.dict(
+                os.environ, {"TELEGRAM_BOT_TOKEN": "process-token"}, clear=True
+            ):
+                _load_dotenv(env_path)
+                self.assertEqual(
+                    os.environ["TELEGRAM_BOT_TOKEN"], "process-token"
+                )
+
     def test_uses_environment_token_without_prompting(self):
         with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": " env-token "}, clear=True), patch(
             "BusBot.getpass.getpass"
@@ -65,7 +89,7 @@ class BotTokenTests(unittest.TestCase):
         ), patch("BusBot.sys.stderr", stderr), patch(
             "BusBot.getpass.getpass"
         ) as prompt:
-            with self.assertRaisesRegex(RuntimeError, "interaktiv terminalda"):
+            with self.assertRaisesRegex(RuntimeError, r"\.env fayliga"):
                 _get_bot_token()
 
         prompt.assert_not_called()
@@ -116,6 +140,39 @@ class TelegramConnectionTests(unittest.TestCase):
                 run_polling(None, "test-token")
 
         self.assertEqual(calls, ["deleteWebhook", "getUpdates"])
+
+    def test_polling_retries_update_if_message_delivery_fails(self):
+        offsets = []
+        send_attempts = []
+        update = {
+            "update_id": 41,
+            "message": {"chat": {"id": 7}, "text": "/help"},
+        }
+
+        def telegram_request(_token, method, payload):
+            if method == "getUpdates":
+                offsets.append(payload["offset"])
+                if len(offsets) <= 2:
+                    return [update]
+                raise TelegramAPIError(500, "Stop polling test")
+            if method == "sendMessage":
+                send_attempts.append(payload)
+                if len(send_attempts) == 1:
+                    raise TelegramAPIError(500, "Temporary delivery failure")
+                return True
+            return True
+
+        class StopRetry(Exception):
+            pass
+
+        with patch("BotService._telegram_request", side_effect=telegram_request), patch(
+            "BotService.time.sleep", side_effect=[None, StopRetry]
+        ):
+            with self.assertRaises(StopRetry):
+                run_polling(None, "test-token")
+
+        self.assertEqual(offsets, [None, None, 42])
+        self.assertEqual(len(send_attempts), 2)
 
     def test_invalid_token_fails_before_polling(self):
         calls = []
@@ -173,6 +230,10 @@ class GTFSFeedTests(unittest.TestCase):
             "routes.txt": [
                 ["route_id", "route_short_name", "route_long_name"],
                 ["route-67", "67", "Chorsu — Yunusobod"],
+                *[
+                    [f"route-{number}", str(number), f"Yo‘nalish {number}"]
+                    for number in range(68, 93)
+                ],
             ],
             "stops.txt": [
                 ["stop_id", "stop_name", "stop_lat", "stop_lon"],
@@ -237,6 +298,14 @@ class GTFSFeedTests(unittest.TestCase):
         self.assertIn("Chorsu", response)
         self.assertIn("Minor", response)
 
+    def test_route_command_paginates_long_route_lists(self):
+        first_page = _handle_message(self.feed, "/routes")
+        second_page = _handle_message(self.feed, "/routes 2")
+
+        self.assertIn("Yo‘nalishlar (1/2)", first_page)
+        self.assertIn("Keyingi sahifa: /routes 2", first_page)
+        self.assertIn("Yo‘nalishlar (2/2)", second_page)
+
     def test_missing_stop_returns_actionable_error(self):
         with self.assertRaisesRegex(ValueError, "bekati topilmadi"):
             self.feed.arrivals("67", "Bunday bekat yo‘q")
@@ -297,6 +366,29 @@ class GTFSFeedTests(unittest.TestCase):
         self.assertIn("09:10", sent[0][2]["text"])
         self.assertFalse(store.remove(reminder_id, "456"))
         self.assertTrue(store.remove(reminder_id, "123"))
+
+    def test_reminder_limit_is_atomic_for_concurrent_adds(self):
+        store = ReminderStore(Path(self.temp_dir.name) / "LimitedReminders.sqlite3")
+        barrier = threading.Barrier(3)
+        results = []
+
+        def add_reminder():
+            barrier.wait()
+            try:
+                store.add_with_limit("123", "route-67", "chorsu", 10, limit=1)
+                results.append("added")
+            except ValueError:
+                results.append("limited")
+
+        workers = [threading.Thread(target=add_reminder) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        barrier.wait()
+        for worker in workers:
+            worker.join(timeout=3)
+
+        self.assertEqual(sorted(results), ["added", "limited"])
+        self.assertEqual(len(store.for_chat("123")), 1)
 
     def test_telegram_init_data_signature_and_expiry(self):
         token = "123456:example-token"

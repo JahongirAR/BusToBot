@@ -54,6 +54,28 @@ class ReminderStore:
             )
             return cursor.lastrowid
 
+    def add_with_limit(self, chat_id, route_id, stop_id, lead_minutes, limit):
+        if type(limit) is not int or limit < 1:
+            raise ValueError("Eslatmalar limiti noto‘g‘ri.")
+        with self._lock, self._session() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            count = connection.execute(
+                "SELECT COUNT(*) FROM reminders WHERE chat_id = ? AND enabled = 1",
+                (str(chat_id),),
+            ).fetchone()[0]
+            if count >= limit:
+                raise ValueError(
+                    f"Bir vaqtda ko‘pi bilan {limit} ta eslatma saqlash mumkin."
+                )
+            cursor = connection.execute(
+                """
+                INSERT INTO reminders (chat_id, route_id, stop_id, lead_minutes)
+                VALUES (?, ?, ?, ?)
+                """,
+                (str(chat_id), str(route_id), str(stop_id), int(lead_minutes)),
+            )
+            return cursor.lastrowid
+
     def for_chat(self, chat_id):
         with self._lock, self._session() as connection:
             rows = connection.execute(

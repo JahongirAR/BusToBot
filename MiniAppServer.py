@@ -246,10 +246,12 @@ def create_handler(feed, reminder_store, bot_token):
                     for route in self.feed.routes_for_stop(stop_id)
                 }:
                     raise ValueError("Tanlangan avtobus bu bekatdan o‘tmaydi.")
-                if len(self.reminder_store.for_chat(user_id)) >= 20:
-                    raise ValueError("Bir vaqtda ko‘pi bilan 20 ta eslatma saqlash mumkin.")
-                reminder_id = self.reminder_store.add(
-                    user_id, route_id, stop_id, lead_minutes
+                reminder_id = self.reminder_store.add_with_limit(
+                    user_id,
+                    route_id,
+                    stop_id,
+                    lead_minutes,
+                    limit=20,
                 )
             except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as error:
                 self._send_error(400, str(error))

@@ -293,7 +293,11 @@ class GTFSFeed:
         ]
         return sorted(matches, key=lambda stop: stop.get("stop_name", "").casefold())[:limit]
 
-    def list_routes(self, limit=60):
+    def list_routes(self, limit=25, offset=0):
+        if type(limit) is not int or limit < 1:
+            raise ValueError("Yo‘nalishlar soni kamida 1 bo‘lishi kerak.")
+        if type(offset) is not int or offset < 0:
+            raise ValueError("Yo‘nalish sahifasi noto‘g‘ri.")
         routes = sorted(
             self.routes,
             key=lambda route: (
@@ -301,4 +305,7 @@ class GTFSFeed:
                 route.get("route_long_name", "").casefold(),
             ),
         )
-        return [self._route_label(route) for route in routes[:limit]]
+        return [
+            self._route_label(route)
+            for route in routes[offset : offset + limit]
+        ]

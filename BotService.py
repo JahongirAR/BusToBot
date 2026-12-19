@@ -60,7 +60,24 @@ def _handle_message(feed, text):
             "Kelish vaqtlari GTFS jadvali bo‘yicha; real vaqt GPS prognozi emas."
         )
     if command == "/routes":
-        return "Yo‘nalishlar:\n" + "\n".join(feed.list_routes())
+        try:
+            page = int(argument) if argument else 1
+        except ValueError:
+            return "Foydalanish: /routes yoki /routes 2"
+        if page < 1:
+            return "Sahifa raqami 1 yoki undan katta bo‘lishi kerak."
+        page_size = 25
+        page_count = max(1, (len(feed.routes) + page_size - 1) // page_size)
+        if page > page_count:
+            return f"Bu sahifa yo‘q. Oxirgi sahifa: {page_count}."
+        routes = feed.list_routes(
+            limit=page_size,
+            offset=(page - 1) * page_size,
+        )
+        lines = [f"Yo‘nalishlar ({page}/{page_count}):", *routes]
+        if page < page_count:
+            lines.append(f"\nKeyingi sahifa: /routes {page + 1}")
+        return "\n".join(lines)
     if command == "/route":
         if not argument:
             return "Foydalanish: /route 67"
@@ -137,29 +154,31 @@ def run_polling(feed, token, mini_app_url=None):
                 {"timeout": 30, "offset": offset},
             )
             for update in updates:
-                offset = update["update_id"] + 1
                 message = update.get("message", {})
                 chat_id = message.get("chat", {}).get("id")
                 text = message.get("text", "")
-                if not chat_id or not text:
-                    continue
-                try:
-                    answer = _handle_message(feed, text)
-                except ValueError as error:
-                    answer = str(error)
-                payload = {"chat_id": chat_id, "text": answer}
-                if text.strip().split(" ", 1)[0].split("@", 1)[0] == "/start" and mini_app_url:
-                    payload["reply_markup"] = {
-                        "inline_keyboard": [
-                            [
-                                {
-                                    "text": "Open",
-                                    "web_app": {"url": mini_app_url},
-                                }
+                if chat_id and text:
+                    try:
+                        answer = _handle_message(feed, text)
+                    except ValueError as error:
+                        answer = str(error)
+                    payload = {"chat_id": chat_id, "text": answer}
+                    if (
+                        text.strip().split(" ", 1)[0].split("@", 1)[0] == "/start"
+                        and mini_app_url
+                    ):
+                        payload["reply_markup"] = {
+                            "inline_keyboard": [
+                                [
+                                    {
+                                        "text": "Open",
+                                        "web_app": {"url": mini_app_url},
+                                    }
+                                ]
                             ]
-                        ]
-                    }
-                _telegram_request(token, "sendMessage", payload)
+                        }
+                    _telegram_request(token, "sendMessage", payload)
+                offset = update["update_id"] + 1
         except (
             urllib.error.URLError,
             TelegramAPIError,

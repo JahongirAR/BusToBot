@@ -2,10 +2,12 @@
 
 Bot GTFS ma’lumotlaridan bekatlarni, yo‘nalishlarni va rejalashtirilgan kelish
 vaqtlarini ko‘rsatadi. Telegram’dagi `Open` tugmasi mini app’ni ochadi: unda
-Yandex Maps xaritasi ilova ichida ko‘rinadi, foydalanuvchi bir marta
-joylashuvni so‘rab eng yaqin bekatlarni topishi, yo‘nalish tanlashi va kelishdan
-1–180 daqiqa oldin Telegram eslatmasini sozlashi mumkin. Joylashuv mini app’da
-faqat tugma bosilganda so‘raladi; server uni saqlamaydi.
+Yandex Maps xaritasi ilova ichida ko‘rinadi, foydalanuvchi tugmani bosib
+joylashuvga ruxsat bergach eng yaqin bekatlarni topishi, yo‘nalish tanlashi va
+kelishdan 1–180 daqiqa oldin Telegram eslatmasini sozlashi mumkin. Joylashuv
+koordinatalari eng yaqin bekatni hisoblash uchun bot serveriga yuboriladi va
+ilova bazasida saqlanmaydi. Hosting yoki reverse-proxy loglari va tashqi xarita
+xizmatlarining ma’lumot yig‘ishi bundan mustasno bo‘lishi mumkin.
 
 > Berilgan Yandex avtobus sahifasi iframe ichida ochilishni bloklaydi, shuning
 > uchun mini app rasmiy, iframe’ga mos Yandex xarita widgetidan foydalanadi.
@@ -27,27 +29,25 @@ faqat tugma bosilganda so‘raladi; server uni saqlamaydi.
    joylang. Mini app Telegram WebView’da ochilishi uchun `MINI_APP_URL` HTTPS
    manzil bo‘lishi shart. Serverning `8080` portini domeningizdagi HTTPS reverse
    proxy’ga yo‘naltiring.
-4. Lokal kompyuterda PowerShell terminalini ochib, loyiha papkasiga o‘ting va
-   botni ishga tushiring. Token so‘ralganda terminalga kiriting; kiritish
-   paytida belgilar ko‘rinmaydi:
+4. Lokal kompyuterda loyiha papkasidagi `.env.example` faylidan `.env` nusxa
+   oling va uni tahrirlang:
 
    ```powershell
-   $env:GTFS_FILE = "C:\data\tashkent_gtfs.zip"
-   $env:MINI_APP_URL = "https://sizning-domeningiz.uz/"
-   $env:MINI_APP_PORT = "8080"
-   python .\BusBot.py
+   Copy-Item .env.example .env
+   notepad .env
    ```
 
-   `GTFS_FILE` va `MINI_APP_URL` qiymatlarini o‘zingiznikiga almashtiring. Token
-   manba kodiga, buyruq qatoriga yoki Git’ga yuklanadigan faylga yozilmaydi.
-   PyCharm’ning Run oynasi interaktiv terminal bo‘lmasa, botni PyCharm Terminal
-   oynasidan ishga tushiring.
+   `TELEGRAM_BOT_TOKEN` qiymatiga BotFather’dan olingan **yangi** tokenni,
+   `GTFS_FILE`ga GTFS ZIP faylining yo‘lini, `MINI_APP_URL`ga HTTPS domeningizni
+   yozing. So‘ng PyCharm Run yoki terminaldan `BusBot.py`ni ishga tushiring;
+   dastur `.env` faylini avtomatik o‘qiydi. `.env` Git’da e’tiborga olinmaydi,
+   lekin tokenni baribir boshqalarga yubormang.
 
 Serverda bot avtomatik ishga tushishi va qayta ishga tushganda ham ishlashi uchun
-`TELEGRAM_BOT_TOKEN`ni hosting provayderining environment/secrets sozlamasida
-saqlang. Uni GitHub repozitoriyga, kodga yoki `.env` kabi kuzatiladigan faylga
-commit qilmang. TTY bo‘lmagan server jarayonida token so‘ralmaydi; u yerda
-`TELEGRAM_BOT_TOKEN` oldindan secrets sozlamasidan berilishi kerak.
+`.env` faylini serverda xavfsiz saqlang yoki hosting provayderining
+environment/secrets sozlamasidan foydalaning. `.env.example` faqat namuna;
+undagi placeholder tokenni almashtirmasdan bot ishlamaydi. Tashqariga
+joylashtirilgan serverda token uchun hosting secrets sozlamasi afzal.
 
 `MINI_APP_HOST` (standart `0.0.0.0`) va `REMINDERS_DB` (standart
 `BusReminders.sqlite3`) orqali server manzili va eslatmalar bazasi yo‘lini
@@ -58,7 +58,8 @@ yuboriladi.
 
 ## Bot buyruqlari
 
-- `/routes` — mavjud yo‘nalishlar
+- `/routes` — yo‘nalishlar ro‘yxatining birinchi sahifasi
+- `/routes 2` — keyingi sahifa
 - `/route 67` — yo‘nalish bekatlari
 - `/arrival 67 Mustaqillik maydoni` — bekatdagi keyingi jadval qatnovlari
 
